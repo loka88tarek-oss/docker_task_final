@@ -3,10 +3,15 @@ services:
     image: postgres:16
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env from .env.example first}
+      POSTGRES_PASSWORD: password2006
       POSTGRES_DB: blogdb
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d blogdb" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   backend:
     build: ./backend
@@ -15,18 +20,16 @@ services:
     environment:
       PORT: 5000
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@database:5432/blogdb
-      TOKEN_SECRET: ${TOKEN_SECRET:?Create .env from .env.example first}
-
-    volumes:
-      - uploads:/app/uploads
+      TOKEN_SECRET: ${TOKEN_SECRET}
     depends_on:
-      - database
+      database:
+        condition: service_healthy
 
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:5000
+        VITE_BACKEND_SERVER_PROD: http://localhost:5000
     ports:
       - "4173:4173"
     depends_on:
@@ -34,4 +37,3 @@ services:
 
 volumes:
   postgres_data:
-  uploads:
